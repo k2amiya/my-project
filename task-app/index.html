@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TASK SCHEDULER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --paper:#F1F3EF;
+    --paper-raised:#FBFCFA;
+    --ink:#1C2541;
+    --ink-soft:#5B6382;
+    --line:#D2D6C9;
+    --line-strong:#B7BCAC;
+    --high:#E4572E;
+    --high-bg:#FCE7E0;
+    --med:#DE9E36;
+    --med-bg:#FBEED9;
+    --low:#5C8374;
+    --low-bg:#E3ECE7;
+    --radius:10px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    background:
+      repeating-linear-gradient(180deg, transparent, transparent 39px, var(--line) 40px);
+    background-color:var(--paper);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:32px 20px 80px;
+  }
+
+  *:focus-visible{
+    outline:2px solid var(--ink);
+    outline-offset:2px;
+  }
+
+  .app{
+    max-width:1020px;
+    margin:0 auto;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:10px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .masthead h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    letter-spacing:0.3px;
+    margin:0;
+  }
+  .masthead h1 span{ color:var(--high); }
+  .masthead .date{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:260px 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--paper-raised);
+    border:1.5px solid var(--line-strong);
+    border-radius:var(--radius);
+    padding:18px;
+  }
+
+  .card-label{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 14px 0;
+  }
+
+  /* ---------- Sidebar / Dial ---------- */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    position:sticky;
+    top:20px;
+  }
+  @media (max-width:760px){ .sidebar{ position:static; } }
+
+  .dial-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+  }
+  .dial-num{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:15px;
+    fill:var(--ink);
+  }
+  .dial-caption{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin-top:2px;
+  }
+  .dial-sub{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:4px;
+  }
+
+  .breakdown-row{ margin-bottom:12px; }
+  .breakdown-row:last-child{margin-bottom:0;}
+  .breakdown-head{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    margin-bottom:5px;
+  }
+  .breakdown-head .tag{ font-weight:600; }
+  .breakdown-head .count{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--ink-soft);
+  }
+  .bar-track{
+    height:7px;
+    border-radius:4px;
+    background:var(--line);
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:4px;
+    transition:width .45s ease;
+  }
+
+  /* missed tasks (sidebar card) */
+  .card-label.warn{ color:var(--high); }
+  .missed-item{
+    padding:8px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .missed-item:last-child{ border-bottom:none; }
+  .missed-item .m-text{
+    font-size:12.5px;
+    color:var(--ink);
+    display:block;
+    margin-bottom:5px;
+  }
+  .missed-item .m-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .missed-item .m-meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--high);
+    white-space:nowrap;
+  }
+  .missed-empty{
+    font-size:12px;
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+  .confirm-btn-sm{
+    flex:0 0 auto;
+    border:none;
+    background:var(--ink);
+    color:#fff;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:10.5px;
+    padding:4px 10px;
+    border-radius:16px;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .confirm-btn-sm:hover{ background:var(--high); }
+
+  /* ---------- Add form ---------- */
+  .add-card{
+    margin-bottom:22px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .add-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .add-row input[type="text"]{
+    flex:1 1 220px;
+    padding:12px 14px;
+    border:1.5px solid var(--line-strong);
+    border-radius:var(--radius);
+    background:var(--paper-raised);
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    color:var(--ink);
+  }
+  .add-row input[type="text"]::placeholder{ color:#9AA089; }
+  .add-row input[type="text"].input-error{
+    border-color:var(--high);
+    animation:shake .32s ease;
+  }
+  @keyframes shake{
+    0%, 100%{ transform:translateX(0); }
+    25%{ transform:translateX(-5px); }
+    75%{ transform:translateX(5px); }
+  }
+
+  .btn-group{
+    display:flex;
+    border:1.5px solid var(--line-strong);
+    border-radius:var(--radius);
+    overflow:hidden;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:12px;
+  }
+  .btn-group button{
+    border:none;
+    background:var(--paper-raised);
+    padding:0 14px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    letter-spacing:0.5px;
+    border-right:1.5px solid var(--line-strong);
+    transition:background .15s, color .15s;
+    white-space:nowrap;
+  }
+  .btn-group button:last-child{ border-right:none; }
+  .btn-group button[data-p="high"].active{ background:var(--high); color:#fff; }
+  .btn-group button[data-p="medium"].active{ background:var(--med); color:#fff; }
+  .btn-group button[data-p="low"].active{ background:var(--low); color:#fff; }
+  .btn-group button[data-t].active{ background:var(--ink); color:#fff; }
+
+  .add-btn{
+    border:none;
+    background:var(--ink);
+    color:var(--paper-raised);
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:0 20px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    transition:transform .12s ease, background .15s;
+  }
+  .add-btn:hover{ background:var(--high); }
+  .add-btn:active{ transform:scale(0.96); }
+
+  .deadline-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    border-top:1px solid var(--line);
+    padding-top:12px;
+  }
+  .deadline-row .field-label{
+    font-weight:600;
+    color:var(--ink);
+    font-size:12px;
+  }
+  .deadline-row select,
+  .deadline-row input[type="number"],
+  .deadline-row input[type="time"]{
+    border:1.5px solid var(--line-strong);
+    border-radius:8px;
+    padding:6px 9px;
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    background:var(--paper-raised);
+    color:var(--ink);
+  }
+  .deadline-row input[type="number"]{ width:60px; }
+
+  .repeat-check{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-left:auto;
+    cursor:pointer;
+    font-size:12.5px;
+    color:var(--ink);
+  }
+  .repeat-check input{
+    width:16px; height:16px;
+    accent-color:var(--ink);
+    cursor:pointer;
+  }
+
+  .hidden-field{ display:none !important; }
+
+  /* ---------- Ledger groups ---------- */
+  .group{ margin-bottom:22px; }
+  .group-title{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:12px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .group-title .dot{ width:9px; height:9px; border-radius:50%; }
+  .group-title .rule{ flex:1; height:1.5px; background:var(--line-strong); }
+  .group-title .n{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--ink-soft);
+    font-weight:400;
+  }
+
+  .task-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:11px 4px;
+    border-bottom:1px solid var(--line);
+    animation:rowIn .25s ease;
+    flex-wrap:wrap;
+  }
+  @keyframes rowIn{
+    from{ opacity:0; transform:translateY(-4px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .check{
+    flex:0 0 auto;
+    width:20px; height:20px;
+    border-radius:5px;
+    border:2px solid var(--ink-soft);
+    background:var(--paper-raised);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:transform .15s ease;
+  }
+  .check svg{
+    width:12px; height:12px;
+    opacity:0;
+    transform:scale(0.4);
+    transition:opacity .12s ease, transform .12s ease;
+  }
+  .task-row.done .check{ background:var(--ink); border-color:var(--ink); }
+  .task-row.done .check svg{ opacity:1; transform:scale(1); }
+  .check:active{ transform:scale(0.88); }
+
+  .task-text{
+    flex:1 1 160px;
+    font-size:14.5px;
+    color:var(--ink);
+    word-break:break-word;
+  }
+  .task-row.done .task-text{
+    text-decoration:line-through;
+    color:var(--ink-soft);
+  }
+
+  .repeat-icon{
+    flex:0 0 auto;
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1;
+  }
+
+  .prio-chip{
+    flex:0 0 auto;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:0.5px;
+    padding:3px 8px;
+    border-radius:20px;
+  }
+  .prio-chip.high{ background:var(--high-bg); color:var(--high); }
+  .prio-chip.medium{ background:var(--med-bg); color:var(--med); }
+  .prio-chip.low{ background:var(--low-bg); color:var(--low); }
+
+  .deadline-badge{
+    flex:0 0 auto;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    font-weight:600;
+    padding:3px 8px;
+    border-radius:20px;
+    background:var(--line);
+    color:var(--ink-soft);
+  }
+  .deadline-badge.overdue{ background:var(--high-bg); color:var(--high); }
+  .deadline-badge.today{ background:var(--med-bg); color:var(--med); }
+  .task-row.done .deadline-badge{ opacity:0.55; }
+
+  .del-btn{
+    flex:0 0 auto;
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:16px;
+    line-height:1;
+    cursor:pointer;
+    padding:4px 6px;
+    border-radius:6px;
+    transition:background .15s, color .15s;
+  }
+  .del-btn:hover{ background:var(--high-bg); color:var(--high); }
+
+  .empty-state{
+    text-align:center;
+    padding:40px 12px;
+    color:var(--ink-soft);
+    font-size:13.5px;
+  }
+  .empty-state strong{
+    display:block;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:16px;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+
+  .group.is-empty{ display:none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="masthead">
+    <h1>タスク・スケジューラ</h1>
+    <div class="date" id="today"></div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="card">
+        <p class="card-label">全体の進捗</p>
+        <div class="dial-wrap">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="62" fill="none" stroke="#D2D6C9" stroke-width="12"/>
+            <circle id="dialArc" cx="75" cy="75" r="62" fill="none" stroke="#1C2541"
+                    stroke-width="12" stroke-linecap="round"
+                    stroke-dasharray="389.6" stroke-dashoffset="389.6"
+                    transform="rotate(-90 75 75)"
+                    style="transition:stroke-dashoffset .5s ease;"/>
+            <text x="75" y="70" text-anchor="middle" class="dial-num" id="dialPct">0%</text>
+            <text x="75" y="88" text-anchor="middle" class="dial-caption">DONE</text>
+          </svg>
+          <div class="dial-sub" id="dialSub">0 / 0 タスク完了</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="card-label">優先度別の内訳</p>
+        <div id="breakdown"></div>
+      </div>
+
+      <div class="card">
+        <p class="card-label warn">実行されなかったタスク</p>
+        <div id="missedList"></div>
+      </div>
+    </aside>
+
+    <main class="board">
+      <form class="add-card card" id="addForm">
+        <div class="add-row">
+          <input type="text" id="taskInput" placeholder="新しいタスクを入力…" maxlength="120" aria-label="新しいタスク名">
+          <div class="btn-group" role="group" aria-label="優先度を選択" id="priorityGroup">
+            <button type="button" data-p="high">高</button>
+            <button type="button" data-p="medium" class="active">中</button>
+            <button type="button" data-p="low">低</button>
+          </div>
+          <button type="submit" class="add-btn">＋ 追加</button>
+        </div>
+
+        <div class="deadline-row">
+          <span class="field-label">期限:</span>
+          <div class="btn-group" role="group" aria-label="期限の種類を選択" id="deadlineTypeGroup">
+            <button type="button" data-t="none" class="active">なし</button>
+            <button type="button" data-t="days">日数</button>
+            <button type="button" data-t="weekday">曜日</button>
+          </div>
+
+          <span id="daysField" class="hidden-field">
+            <input type="number" id="daysInput" min="0" max="365" value="0" aria-label="期限までの日数"> 日後
+            <input type="time" id="daysTimeInput" value="18:00" aria-label="期限時刻"> までに
+          </span>
+
+          <span id="weekdayField" class="hidden-field">
+            毎週
+            <select id="weekdaySelect" aria-label="期限の曜日">
+              <option value="1">月曜日</option>
+              <option value="2">火曜日</option>
+              <option value="3">水曜日</option>
+              <option value="4">木曜日</option>
+              <option value="5">金曜日</option>
+              <option value="6">土曜日</option>
+              <option value="0">日曜日</option>
+            </select>
+          </span>
+
+          <label class="repeat-check" id="repeatLabel">
+            <input type="checkbox" id="repeatCheck">
+            完了後に繰り返す
+          </label>
+        </div>
+      </form>
+
+      <div class="ledger" id="ledger"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+  // ---------- Date helpers ----------
+  const WEEKDAY_LABEL = ['日','月','火','水','木','金','土'];
+
+  function toISO(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function fromISO(s){
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function addDays(date, n){
+    const d = new Date(date);
+    d.setDate(d.getDate() + n);
+    return d;
+  }
+  function formatShort(date){
+    return `${date.getMonth() + 1}/${date.getDate()}(${WEEKDAY_LABEL[date.getDay()]})`;
+  }
+  // Deadline date for 'days' / 'weekday' types, computed from a given "from" date
+  function computeDeadlineDate(type, value, fromDate){
+    if (type === 'days') return addDays(fromDate, value);
+    if (type === 'weekday'){
+      const diff = (value - fromDate.getDay() + 7) % 7;
+      return addDays(fromDate, diff);
+    }
+    return null;
+  }
+  // The exact moment a task's current cycle expires
+  function getDeadlineTimestamp(t){
+    if (t.deadlineType === 'none' || !t.deadlineDate) return null;
+    const d = fromISO(t.deadlineDate);
+    if (t.deadlineType === 'days' && t.deadlineTime){
+      const [hh, mm] = t.deadlineTime.split(':').map(Number);
+      d.setHours(hh, mm, 0, 0);
+    } else {
+      d.setHours(23, 59, 59, 999);
+    }
+    return d;
+  }
+
+  // ---------- State ----------
+  let nextId = 1;
+  function makeId(){ return nextId++; }
+  let missedSeq = 1;
+
+  let tasks = [];
+  let missedTasks = [];
+
+  function seed(){
+    const now = new Date();
+    tasks = [
+      { id: makeId(), text: "原神デイリー", priority: "high", done: false,
+        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
+        deadlineDate: toISO(now), repeat: true },
+
+      { id: makeId(), text: "鳴潮デイリー", priority: "high", done: false,
+        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
+        deadlineDate: toISO(now), repeat: true },
+
+      { id: makeId(), text: "NTE Neverness to Evernessデイリー", priority: "high", done: false,
+        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
+        deadlineDate: toISO(now), repeat: true },
+
+      { id: makeId(), text: "Arknights Endfieldデイリー", priority: "high", done: false,
+        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
+        deadlineDate: toISO(now), repeat: true },
+
+      { id: makeId(), text: "グランブルーファンタジー", priority: "medium", done: false,
+        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
+        deadlineDate: toISO(now), repeat: true },
+
+      { id: makeId(), text: "崩壊：スターレイルデイリー", priority: "low", done: false,
+        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
+        deadlineDate: toISO(now), repeat: true },
+    ];
+  }
+  seed();
+
+  const PRIORITY_META = {
+    high:   { label: "優先度: 高", color: "var(--high)", short: "高" },
+    medium: { label: "優先度: 中", color: "var(--med)",  short: "中" },
+    low:    { label: "優先度: 低", color: "var(--low)",  short: "低" },
+  };
+  const ORDER = ["high", "medium", "low"];
+
+  // ---------- DOM refs ----------
+  const ledgerEl = document.getElementById("ledger");
+  const dialArc = document.getElementById("dialArc");
+  const dialPct = document.getElementById("dialPct");
+  const dialSub = document.getElementById("dialSub");
+  const breakdownEl = document.getElementById("breakdown");
+  const missedListEl = document.getElementById("missedList");
+  const addForm = document.getElementById("addForm");
+  const taskInput = document.getElementById("taskInput");
+  const daysField = document.getElementById("daysField");
+  const weekdayField = document.getElementById("weekdayField");
+  const daysInput = document.getElementById("daysInput");
+  const daysTimeInput = document.getElementById("daysTimeInput");
+  const weekdaySelect = document.getElementById("weekdaySelect");
+  const repeatCheck = document.getElementById("repeatCheck");
+  const todayHeaderEl = document.getElementById("today");
+
+  // ---------- Priority selector ----------
+  let selectedPriority = "medium";
+  document.querySelectorAll('#priorityGroup button').forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll('#priorityGroup button').forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedPriority = btn.dataset.p;
+    });
+  });
+
+  // ---------- Deadline type selector ----------
+  let selectedDeadlineType = "none";
+  document.querySelectorAll('#deadlineTypeGroup button').forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll('#deadlineTypeGroup button').forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedDeadlineType = btn.dataset.t;
+      daysField.classList.toggle("hidden-field", selectedDeadlineType !== "days");
+      weekdayField.classList.toggle("hidden-field", selectedDeadlineType !== "weekday");
+      // Repeat stays a free choice regardless of deadline type/value (including 0 days later).
+    });
+  });
+
+  // ---------- Add task ----------
+  addForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = taskInput.value.trim();
+    if (!text){
+      taskInput.classList.remove("input-error");
+      void taskInput.offsetWidth;
+      taskInput.classList.add("input-error");
+      taskInput.placeholder = "タスク名を入力してください";
+      taskInput.focus();
+      return;
+    }
+    taskInput.classList.remove("input-error");
+
+    const type = selectedDeadlineType;
+    const now = new Date();
+    const days = type === "days" ? Math.max(0, parseInt(daysInput.value, 10) || 0) : null;
+    const daysTime = type === "days" ? (daysTimeInput.value || "18:00") : null;
+    const weekday = type === "weekday" ? parseInt(weekdaySelect.value, 10) : null;
+
+    let deadlineDate = null;
+    if (type === "days") deadlineDate = toISO(computeDeadlineDate("days", days, now));
+    else if (type === "weekday") deadlineDate = toISO(computeDeadlineDate("weekday", weekday, now));
+
+    tasks.push({
+      id: makeId(),
+      text,
+      priority: selectedPriority,
+      done: false,
+      deadlineType: type,
+      deadlineDays: days,
+      deadlineWeekday: weekday,
+      deadlineTime: daysTime,
+      deadlineDate,
+      repeat: repeatCheck.checked,
+    });
+
+    taskInput.value = "";
+    render();
+    taskInput.focus();
+  });
+
+  function toggleTask(id){
+    const t = tasks.find(t => t.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    render();
+  }
+
+  function deleteTask(id){
+    tasks = tasks.filter(t => t.id !== id);
+    render();
+  }
+
+  function confirmMissed(id){
+    missedTasks = missedTasks.filter(m => m.id !== id);
+    render();
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function formatMissedLabel(t){
+    return t.deadlineType === "days"
+      ? `${formatShort(fromISO(t.deadlineDate))} ${t.deadlineTime} 期限`
+      : `${formatShort(fromISO(t.deadlineDate))} 期限`;
+  }
+
+  // Move a repeating task to its next cycle (new deadline, reset to not-done).
+  // A 0-day interval has no meaningful "next day" of its own, so it behaves as daily (+1 day).
+  function advanceTaskCycle(t){
+    const oldDate = fromISO(t.deadlineDate);
+    let newDate;
+    if (t.deadlineType === "days") newDate = addDays(oldDate, Math.max(t.deadlineDays, 1));
+    else if (t.deadlineType === "weekday") newDate = addDays(oldDate, 7);
+    else return;
+    t.deadlineDate = toISO(newDate);
+    t.done = false;
+  }
+
+  // Runs at each task's exact deadline moment: logs a miss if not done, then either
+  // rolls the task into its next cycle (repeat on) or removes it from the ledger (repeat off).
+  function processDeadlines(){
+    const now = new Date();
+    let changed = false;
+    const survivors = [];
+
+    tasks.forEach(t => {
+      // Repeating task with no deadline: resets immediately once checked off.
+      if (t.repeat && t.deadlineType === "none" && t.done){
+        t.done = false;
+        changed = true;
+        survivors.push(t);
+        return;
+      }
+      if (t.deadlineType === "none" || !t.deadlineDate){
+        survivors.push(t);
+        return;
+      }
+
+      let ts = getDeadlineTimestamp(t);
+      let guard = 0;
+      let removed = false;
+
+      while (ts && now >= ts && guard < 366){
+        if (!t.done){
+          missedTasks.push({ id: "m" + (missedSeq++), text: t.text, priority: t.priority, label: formatMissedLabel(t) });
+        }
+        changed = true;
+        if (t.repeat){
+          advanceTaskCycle(t);
+          ts = getDeadlineTimestamp(t);
+        } else {
+          removed = true;
+          break;
+        }
+        guard++;
+      }
+
+      if (!removed) survivors.push(t);
+    });
+
+    tasks = survivors;
+    return changed;
+  }
+
+  function deadlineBadge(t, now){
+    if (t.deadlineType === "none") return "";
+    const d = fromISO(t.deadlineDate);
+    const todayISO = toISO(now);
+    let cls = "";
+    let label = t.deadlineType === "days" && t.deadlineTime
+      ? (t.deadlineDate === todayISO ? `本日 ${t.deadlineTime} まで` : `${formatShort(d)} ${t.deadlineTime} まで`)
+      : `期限 ${formatShort(d)}`;
+
+    if (!t.done){
+      if (t.deadlineDate < todayISO){
+        cls = "overdue";
+        label = t.deadlineType === "days" ? `期限切れ (${t.deadlineTime})` : `期限切れ ${formatShort(d)}`;
+      } else if (t.deadlineDate === todayISO){
+        cls = "today";
+        label = t.deadlineType === "days" ? `本日 ${t.deadlineTime} まで` : "本日期限";
+      }
+    }
+    return `<span class="deadline-badge ${cls}">${label}</span>`;
+  }
+
+  // ---------- Scheduling: redraw exactly when the next deadline (or midnight) arrives ----------
+  let scheduledTimer = null;
+  function scheduleNextUpdate(){
+    if (scheduledTimer) clearTimeout(scheduledTimer);
+    const now = new Date();
+    let next = null;
+    tasks.forEach(t => {
+      const ts = getDeadlineTimestamp(t);
+      if (ts && ts > now && (!next || ts < next)) next = ts;
+    });
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    if (!next || midnight < next) next = midnight;
+
+    const delay = Math.max(1000, next.getTime() - now.getTime() + 500);
+    scheduledTimer = setTimeout(render, delay);
+  }
+
+  // ---------- Render ----------
+  function render(){
+    processDeadlines();
+    const now = new Date();
+
+    todayHeaderEl.textContent = now.toLocaleDateString('ja-JP', {
+      year: 'numeric', month: 'short', day: 'numeric', weekday: 'short'
+    });
+
+    // Ledger groups
+    ledgerEl.innerHTML = "";
+
+    if (tasks.length === 0){
+      ledgerEl.innerHTML = `
+        <div class="empty-state">
+          <strong>タスクはありません</strong>
+          上のフォームから最初のタスクを追加しましょう。
+        </div>`;
+    } else {
+      ORDER.forEach(p => {
+        const group = tasks.filter(t => t.priority === p);
+        const meta = PRIORITY_META[p];
+
+        const groupEl = document.createElement("div");
+        groupEl.className = "group" + (group.length === 0 ? " is-empty" : "");
+
+        const rowsHtml = group.map(t => `
+          <div class="task-row ${t.done ? "done" : ""}" data-id="${t.id}">
+            <button class="check" aria-label="${t.done ? '完了を取り消す' : '完了にする'}" data-action="toggle" data-id="${t.id}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+            <span class="task-text">${escapeHtml(t.text)}</span>
+            ${t.repeat ? '<span class="repeat-icon" title="完了後に繰り返す">↻</span>' : ""}
+            ${deadlineBadge(t, now)}
+            <span class="prio-chip ${p}">${meta.short}</span>
+            <button class="del-btn" aria-label="タスクを削除" data-action="delete" data-id="${t.id}">✕</button>
+          </div>
+        `).join("");
+
+        groupEl.innerHTML = `
+          <div class="group-title" style="color:${meta.color}">
+            <span class="dot" style="background:${meta.color}"></span>
+            <span>${meta.label}</span>
+            <span class="rule"></span>
+            <span class="n">${group.filter(t=>t.done).length}/${group.length}</span>
+          </div>
+          ${rowsHtml}
+        `;
+        ledgerEl.appendChild(groupEl);
+      });
+    }
+
+    ledgerEl.querySelectorAll('[data-action="toggle"]').forEach(btn => {
+      btn.addEventListener("click", () => toggleTask(Number(btn.dataset.id)));
+    });
+    ledgerEl.querySelectorAll('[data-action="delete"]').forEach(btn => {
+      btn.addEventListener("click", () => deleteTask(Number(btn.dataset.id)));
+    });
+
+    // Dial
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    const circumference = 389.6;
+    dialArc.setAttribute("stroke-dashoffset", circumference - (circumference * pct / 100));
+    dialPct.textContent = pct + "%";
+    dialSub.textContent = `${done} / ${total} タスク完了`;
+
+    // Breakdown bars
+    breakdownEl.innerHTML = ORDER.map(p => {
+      const group = tasks.filter(t => t.priority === p);
+      const g_done = group.filter(t => t.done).length;
+      const g_total = group.length;
+      const g_pct = g_total === 0 ? 0 : (g_done / g_total) * 100;
+      const meta = PRIORITY_META[p];
+      return `
+        <div class="breakdown-row">
+          <div class="breakdown-head">
+            <span class="tag" style="color:${meta.color}">${meta.short}</span>
+            <span class="count">${g_done}/${g_total}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${g_pct}%; background:${meta.color}"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // Missed tasks (sidebar)
+    if (missedTasks.length === 0){
+      missedListEl.innerHTML = `<div class="missed-empty">現在、実行されなかったタスクはありません</div>`;
+    } else {
+      missedListEl.innerHTML = missedTasks.map(m => `
+        <div class="missed-item">
+          <span class="m-text">${escapeHtml(m.text)}</span>
+          <div class="m-foot">
+            <span class="m-meta">${m.label}</span>
+            <button class="confirm-btn-sm" data-id="${m.id}">確認</button>
+          </div>
+        </div>
+      `).join("");
+      missedListEl.querySelectorAll(".confirm-btn-sm").forEach(btn => {
+        btn.addEventListener("click", () => confirmMissed(btn.dataset.id));
+      });
+    }
+
+    scheduleNextUpdate();
+  }
+
+  render();
+
+  // Safety net: if the tab was backgrounded/asleep past a scheduled update, catch up on refocus.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) render();
+  });
+</script>
+
+</body>
+</html>

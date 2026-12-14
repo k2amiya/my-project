@@ -1,0 +1,23 @@
+{
+  "name": "task-app",
+  "version": "1.1.1",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "43.1.1",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "win": {
+      "target": "portable"
+    },
+    "files": [
+      "main.js",
+      "index.html"
+    ]
+  }
+}

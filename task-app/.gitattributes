@@ -1,0 +1,6 @@
+* text=auto
+*.html text eol=lf
+*.js text eol=crlf
+*.json text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
