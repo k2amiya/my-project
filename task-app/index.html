@@ -597,6 +597,41 @@
 
   let tasks = [];
   let missedTasks = [];
+  let isInitialized = false;
+
+  async function saveState(){
+    if (!window.taskStorage) return;
+    try {
+      await window.taskStorage.save({
+        version: 1,
+        nextId,
+        missedSeq,
+        tasks,
+        missedTasks
+      });
+    } catch (err) {
+      console.error('Failed to save tasks:', err);
+    }
+  }
+
+  function applyLoadedData(data){
+    tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    missedTasks = Array.isArray(data.missedTasks) ? data.missedTasks : [];
+
+    const maxTaskId = tasks.reduce((max, t) => {
+      const idNum = Number(t && t.id);
+      return Number.isFinite(idNum) ? Math.max(max, idNum) : max;
+    }, 0);
+    const savedNextId = Number.isFinite(Number(data.nextId)) ? Number(data.nextId) : 1;
+    nextId = Math.max(savedNextId, maxTaskId + 1, 1);
+
+    const maxMissedSeq = missedTasks.reduce((max, m) => {
+      const match = typeof (m && m.id) === 'string' ? /^m(\d+)$/.exec(m.id) : null;
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 0);
+    const savedMissedSeq = Number.isFinite(Number(data.missedSeq)) ? Number(data.missedSeq) : 1;
+    missedSeq = Math.max(savedMissedSeq, maxMissedSeq + 1, 1);
+  }
 
   function seed(){
     const now = new Date();
@@ -626,7 +661,6 @@
         deadlineDate: toISO(now), repeat: true },
     ];
   }
-  seed();
 
   const PRIORITY_META = {
     high:   { label: "優先度: 高", color: "var(--high)", short: "高" },
@@ -678,6 +712,7 @@
   // ---------- Add task ----------
   addForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!isInitialized) return;
     const text = taskInput.value.trim();
     if (!text){
       taskInput.classList.remove("input-error");
@@ -713,6 +748,7 @@
     });
 
     taskInput.value = "";
+    saveState();
     render();
     taskInput.focus();
   });
@@ -721,16 +757,19 @@
     const t = tasks.find(t => t.id === id);
     if (!t) return;
     t.done = !t.done;
+    saveState();
     render();
   }
 
   function deleteTask(id){
     tasks = tasks.filter(t => t.id !== id);
+    saveState();
     render();
   }
 
   function confirmMissed(id){
     missedTasks = missedTasks.filter(m => m.id !== id);
+    saveState();
     render();
   }
 
@@ -844,7 +883,7 @@
 
   // ---------- Render ----------
   function render(){
-    processDeadlines();
+    if (processDeadlines()) saveState();
     const now = new Date();
 
     todayHeaderEl.textContent = now.toLocaleDateString('ja-JP', {
@@ -953,11 +992,33 @@
     scheduleNextUpdate();
   }
 
-  render();
+  async function init(){
+    let loaded = null;
+    if (window.taskStorage){
+      try {
+        loaded = await window.taskStorage.load();
+      } catch (err) {
+        console.error('Failed to load tasks:', err);
+      }
+    }
+
+    if (loaded !== null){
+      applyLoadedData(loaded);
+    } else {
+      seed();
+      processDeadlines();
+      await saveState();
+    }
+
+    isInitialized = true;
+    render();
+  }
+
+  init();
 
   // Safety net: if the tab was backgrounded/asleep past a scheduled update, catch up on refocus.
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) render();
+    if (!document.hidden && isInitialized) render();
   });
 </script>
 

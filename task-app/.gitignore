@@ -8,3 +8,6 @@ out/
 .env
 .env.*
 !.env.example
+tasks.json
+tasks.json.tmp
+tasks.json.corrupt.*.bak

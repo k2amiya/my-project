@@ -1,8 +1,82 @@
-const { app, BrowserWindow, Menu } = require('electron'); // Menuを追加
+const { app, BrowserWindow, Menu, ipcMain } = require('electron'); // Menuを追加
+const fs = require('fs');
 const path = require('path');
 
 // デフォルトのメニューバーを完全に削除する
 Menu.setApplicationMenu(null);
+
+function getDataDir() {
+  if (process.env.PORTABLE_EXECUTABLE_DIR) {
+    return process.env.PORTABLE_EXECUTABLE_DIR;
+  }
+  if (app.isPackaged) {
+    return path.dirname(app.getPath('exe'));
+  }
+  return app.getAppPath();
+}
+
+function getDataFilePath() {
+  return path.join(getDataDir(), 'tasks.json');
+}
+
+function loadData() {
+  const filePath = getDataFilePath();
+  if (!fs.existsSync(filePath)) {
+    return null;
+  }
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tasks)) {
+      throw new Error('Invalid tasks.json format');
+    }
+    return {
+      ...parsed,
+      missedTasks: Array.isArray(parsed.missedTasks) ? parsed.missedTasks : []
+    };
+  } catch (err) {
+    console.error('Failed to load tasks.json:', err);
+    try {
+      const backupPath = `${filePath}.corrupt.${Date.now()}.bak`;
+      fs.renameSync(filePath, backupPath);
+    } catch (renameErr) {
+      console.error('Failed to backup corrupt tasks.json:', renameErr);
+    }
+    return null;
+  }
+}
+
+function saveData(data) {
+  const filePath = getDataFilePath();
+  const tmpPath = `${filePath}.tmp`;
+  const json = JSON.stringify(data, null, 2);
+  try {
+    fs.writeFileSync(tmpPath, json, 'utf8');
+    try {
+      fs.renameSync(tmpPath, filePath);
+    } catch (_renameErr) {
+      fs.writeFileSync(filePath, json, 'utf8');
+      if (fs.existsSync(tmpPath)) {
+        try {
+          fs.unlinkSync(tmpPath);
+        } catch (_unlinkErr) {
+          // ignore cleanup error
+        }
+      }
+    }
+    return { ok: true, path: filePath };
+  } catch (err) {
+    console.error('Failed to save tasks.json:', err);
+    if (fs.existsSync(tmpPath)) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch (_unlinkErr) {
+        // ignore cleanup error
+      }
+    }
+    return { ok: false, error: err.message };
+  }
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -11,6 +85,7 @@ function createWindow() {
     title: "TASK SCHEDULER", // 窓のタイトル
     // autoHideMenuBar: true, // メニューバーを隠すだけ（Altキーで再表示）にしたい場合はこれ
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true
     }
@@ -26,6 +101,9 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  ipcMain.handle('task-storage:load', () => loadData());
+  ipcMain.handle('task-storage:save', (_event, data) => saveData(data));
+
   createWindow();
 
   app.on('activate', () => {
