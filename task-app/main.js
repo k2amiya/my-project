@@ -83,6 +83,7 @@ function createWindow() {
     width: 1000,
     height: 800,
     title: "TASK SCHEDULER", // 窓のタイトル
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
     // autoHideMenuBar: true, // メニューバーを隠すだけ（Altキーで再表示）にしたい場合はこれ
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
