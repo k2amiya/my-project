@@ -1,10 +1,12 @@
 {
   "name": "task-app",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "pack": "electron-builder --win"
+    "pack": "electron-builder --win",
+    "build:personal": "electron-builder --win portable --x64 --publish never",
+    "build:store": "electron-builder --win appx --x64 --publish never --config store-build.json"
   },
   "dependencies": {},
   "devDependencies": {
@@ -14,13 +16,19 @@
   "build": {
     "win": {
       "target": "portable",
-      "icon": "assets/icon.ico"
+      "icon": "assets/icon.ico",
+      "artifactName": "TaskApp-${version}-personal-${arch}.${ext}"
     },
     "files": [
       "main.js",
       "preload.js",
       "index.html",
-      "assets/icon.ico"
-    ]
+      "assets/icon.ico",
+      "personal-defaults.json",
+      "!tasks.json*"
+    ],
+    "directories": {
+      "output": "dist-personal"
+    }
   }
 }

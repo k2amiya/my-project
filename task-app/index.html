@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TASK SCHEDULER</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
   :root{
     --paper:#F1F3EF;
@@ -30,7 +29,7 @@
     background:
       repeating-linear-gradient(180deg, transparent, transparent 39px, var(--line) 40px);
     background-color:var(--paper);
-    font-family:'Inter', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     color:var(--ink);
     min-height:100vh;
     padding:32px 20px 80px;
@@ -58,7 +57,7 @@
     gap:10px;
   }
   .masthead h1{
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-weight:700;
     font-size:16px;
     letter-spacing:0.3px;
@@ -66,7 +65,7 @@
   }
   .masthead h1 span{ color:var(--high); }
   .masthead .date{
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     font-size:13px;
     color:var(--ink-soft);
   }
@@ -90,7 +89,7 @@
   }
 
   .card-label{
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-weight:600;
     font-size:11px;
     letter-spacing:1.5px;
@@ -116,13 +115,13 @@
     gap:6px;
   }
   .dial-num{
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     font-weight:700;
     font-size:15px;
     fill:var(--ink);
   }
   .dial-caption{
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     font-size:10.5px;
     color:var(--ink-soft);
     letter-spacing:1px;
@@ -146,7 +145,7 @@
   }
   .breakdown-head .tag{ font-weight:600; }
   .breakdown-head .count{
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     color:var(--ink-soft);
   }
   .bar-track{
@@ -181,7 +180,7 @@
     gap:8px;
   }
   .missed-item .m-meta{
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     font-size:10px;
     color:var(--high);
     white-space:nowrap;
@@ -196,7 +195,7 @@
     border:none;
     background:var(--ink);
     color:#fff;
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-weight:600;
     font-size:10.5px;
     padding:4px 10px;
@@ -224,7 +223,7 @@
     border:1.5px solid var(--line-strong);
     border-radius:var(--radius);
     background:var(--paper-raised);
-    font-family:'Inter', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-size:14px;
     color:var(--ink);
   }
@@ -244,7 +243,7 @@
     border:1.5px solid var(--line-strong);
     border-radius:var(--radius);
     overflow:hidden;
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-weight:600;
     font-size:12px;
   }
@@ -269,7 +268,7 @@
     border:none;
     background:var(--ink);
     color:var(--paper-raised);
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-weight:600;
     font-size:14px;
     padding:0 20px;
@@ -301,7 +300,7 @@
     border:1.5px solid var(--line-strong);
     border-radius:8px;
     padding:6px 9px;
-    font-family:'Inter', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-size:12.5px;
     background:var(--paper-raised);
     color:var(--ink);
@@ -331,7 +330,7 @@
     display:flex;
     align-items:center;
     gap:10px;
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-weight:600;
     font-size:12px;
     letter-spacing:1.5px;
@@ -341,7 +340,7 @@
   .group-title .dot{ width:9px; height:9px; border-radius:50%; }
   .group-title .rule{ flex:1; height:1.5px; background:var(--line-strong); }
   .group-title .n{
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     color:var(--ink-soft);
     font-weight:400;
   }
@@ -402,7 +401,7 @@
 
   .prio-chip{
     flex:0 0 auto;
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     font-size:10.5px;
     font-weight:700;
     letter-spacing:0.5px;
@@ -415,7 +414,7 @@
 
   .deadline-badge{
     flex:0 0 auto;
-    font-family:'JetBrains Mono', monospace;
+    font-family:Consolas, monospace;
     font-size:10.5px;
     font-weight:600;
     padding:3px 8px;
@@ -449,7 +448,7 @@
   }
   .empty-state strong{
     display:block;
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Segoe UI', 'Yu Gothic UI', sans-serif;
     font-size:16px;
     color:var(--ink);
     margin-bottom:6px;
@@ -600,17 +599,14 @@
   let isInitialized = false;
 
   async function saveState(){
-    if (!window.taskStorage) return;
     try {
-      await window.taskStorage.save({
-        version: 1,
-        nextId,
-        missedSeq,
-        tasks,
-        missedTasks
+      const result = await window.taskStorage.save({
+        version: 1, nextId, missedSeq, tasks, missedTasks
       });
+      if (!result?.ok) throw new Error('Save failed');
     } catch (err) {
       console.error('Failed to save tasks:', err);
+      alert('保存できませんでした。アプリを閉じる前に入力内容を控えてください。');
     }
   }
 
@@ -633,33 +629,13 @@
     missedSeq = Math.max(savedMissedSeq, maxMissedSeq + 1, 1);
   }
 
-  function seed(){
-    const now = new Date();
-    tasks = [
-      { id: makeId(), text: "原神デイリー", priority: "high", done: false,
-        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
-        deadlineDate: toISO(now), repeat: true },
-
-      { id: makeId(), text: "鳴潮デイリー", priority: "high", done: false,
-        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
-        deadlineDate: toISO(now), repeat: true },
-
-      { id: makeId(), text: "NTE Neverness to Evernessデイリー", priority: "high", done: false,
-        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
-        deadlineDate: toISO(now), repeat: true },
-
-      { id: makeId(), text: "Arknights Endfieldデイリー", priority: "high", done: false,
-        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
-        deadlineDate: toISO(now), repeat: true },
-
-      { id: makeId(), text: "グランブルーファンタジー", priority: "medium", done: false,
-        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
-        deadlineDate: toISO(now), repeat: true },
-
-      { id: makeId(), text: "崩壊：スターレイルデイリー", priority: "low", done: false,
-        deadlineType: "days", deadlineDays: 0, deadlineWeekday: null, deadlineTime: "5:00",
-        deadlineDate: toISO(now), repeat: true },
-    ];
+  function seed(defaults){
+    const today = toISO(new Date());
+    tasks = defaults.map(({ text, priority }) => ({
+      id: makeId(), text, priority, done: false,
+      deadlineType: 'days', deadlineDays: 0, deadlineWeekday: null,
+      deadlineTime: '5:00', deadlineDate: today, repeat: true
+    }));
   }
 
   const PRIORITY_META = {
@@ -993,19 +969,19 @@
   }
 
   async function init(){
-    let loaded = null;
-    if (window.taskStorage){
-      try {
-        loaded = await window.taskStorage.load();
-      } catch (err) {
-        console.error('Failed to load tasks:', err);
-      }
+    let loaded;
+    try {
+      loaded = await window.taskStorage.load();
+      if (!Array.isArray(loaded?.tasks) && !Array.isArray(loaded?.defaults)) throw new Error('Invalid data');
+    } catch (err) {
+      console.error('Failed to load tasks:', err);
+      alert('タスクを読み込めませんでした。保存先を確認してから再起動してください。');
+      return;
     }
-
-    if (loaded !== null){
+    if (Array.isArray(loaded.tasks)){
       applyLoadedData(loaded);
     } else {
-      seed();
+      seed(loaded.defaults);
       processDeadlines();
       await saveState();
     }

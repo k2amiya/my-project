@@ -1,0 +1,33 @@
+{
+  "files": [
+    "main.js",
+    "preload.js",
+    "index.html",
+    "assets/icon.ico",
+    "!personal-defaults.json",
+    "!tasks.json*"
+  ],
+  "win": {
+    "target": "appx",
+    "icon": "assets/icon.ico"
+  },
+  "directories": {
+    "buildResources": "store-resources",
+    "output": "dist-store"
+  },
+  "extraMetadata": {
+    "author": "辺境-",
+    "taskEdition": "store"
+  },
+  "appx": {
+    "identityName": "77CAE2BB.93318FF64EAB",
+    "applicationId": "TaskApp",
+    "publisher": "CN=B232B931-1780-4500-A711-C2DA8409E7AD",
+    "publisherDisplayName": "辺境-",
+    "displayName": "タスク・スケジューラ",
+    "languages": [
+      "ja-JP"
+    ],
+    "artifactName": "TaskApp-${version}-${arch}.${ext}"
+  }
+}

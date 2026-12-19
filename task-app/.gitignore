@@ -11,3 +11,7 @@ out/
 tasks.json
 tasks.json.tmp
 tasks.json.corrupt.*.bak
+
+dist-store/
+dist-store-*/
+dist-personal/

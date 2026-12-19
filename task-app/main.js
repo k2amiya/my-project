@@ -5,7 +5,10 @@ const path = require('path');
 // デフォルトのメニューバーを完全に削除する
 Menu.setApplicationMenu(null);
 
+const isStore = process.windowsStore === true || require('./package.json').taskEdition === 'store';
+
 function getDataDir() {
+  if (isStore) return path.join(app.getPath('userData'), 'data');
   if (process.env.PORTABLE_EXECUTABLE_DIR) {
     return process.env.PORTABLE_EXECUTABLE_DIR;
   }
@@ -36,11 +39,13 @@ function loadData() {
     };
   } catch (err) {
     console.error('Failed to load tasks.json:', err);
+    if (!(err instanceof SyntaxError) && err.message !== 'Invalid tasks.json format') throw err;
     try {
       const backupPath = `${filePath}.corrupt.${Date.now()}.bak`;
       fs.renameSync(filePath, backupPath);
     } catch (renameErr) {
       console.error('Failed to backup corrupt tasks.json:', renameErr);
+      throw renameErr;
     }
     return null;
   }
@@ -51,6 +56,7 @@ function saveData(data) {
   const tmpPath = `${filePath}.tmp`;
   const json = JSON.stringify(data, null, 2);
   try {
+    if (isStore) fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(tmpPath, json, 'utf8');
     try {
       fs.renameSync(tmpPath, filePath);
@@ -102,7 +108,14 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  ipcMain.handle('task-storage:load', () => loadData());
+  ipcMain.handle('task-storage:load', () => {
+    const saved = loadData();
+    if (saved !== null) return saved;
+    const defaults = isStore ? [] : JSON.parse(
+      fs.readFileSync(path.join(__dirname, 'personal-defaults.json'), 'utf8')
+    );
+    return { defaults };
+  });
   ipcMain.handle('task-storage:save', (_event, data) => saveData(data));
 
   createWindow();
